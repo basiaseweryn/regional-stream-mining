@@ -1,10 +1,10 @@
 # regional-stream-mining
 
-In this project, we create a modification of RF which will:
-- be suitable for working on data streams,
-- take the local coordinates of data points into account.
-We will propose the Regional Adaptive Random Forest (RARF)
-algorithm, which will combine the features of Adaptive Random
+In this project, we create a modification of RF which:
+- is suitable for working on data streams,
+- takes the local coordinates of data points into account.
+We propose the Regional Adaptive Random Forest (RARF)
+algorithm, which combines the features of Adaptive Random
 Forest (ARF) [1] and Spatiotemporal Random Forest (STRF) [3].
 
 
