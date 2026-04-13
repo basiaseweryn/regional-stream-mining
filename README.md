@@ -5,7 +5,7 @@ In this project, we create a modification of RF which:
 - takes the local coordinates of data points into account.
 We propose the Regional Adaptive Random Forest (RARF)
 algorithm, which combines the features of Adaptive Random
-Forest (ARF) [1] and Spatiotemporal Random Forest (STRF) [3].
+Forest (ARF) and Spatiotemporal Random Forest (STRF).
 
 
 In the RARF model we propose a combination of:
