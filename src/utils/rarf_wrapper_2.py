@@ -65,10 +65,6 @@ class RARFClassifier:
         self.n_seen = 0
         self.region_n_learned = {r: 0 for r in regions}
 
-    # --------------------------------------------------------------------- #
-    # geometry and weights
-    # --------------------------------------------------------------------- #
-
     def _distance(self, x, coords):
         lat, lon = x["lat"], x["lon"]
         r_lat, r_lon = coords
@@ -86,10 +82,6 @@ class RARFClassifier:
         dists = self._distances(x)
         return min(dists, key=dists.get)
 
-    # --------------------------------------------------------------------- #
-    # Prediction — single model
-    # --------------------------------------------------------------------- #
-
     def predict_proba_one_model(self, x, region):
         """Probability from a specific regional model."""
         return self.models[region].predict_proba_one(x)
@@ -98,10 +90,6 @@ class RARFClassifier:
         """Prediction from a specific regional model."""
         proba = self.predict_proba_one_model(x, region)
         return max(proba, key=proba.get) if proba else None
-
-    # --------------------------------------------------------------------- #
-    # Prediction — public interface
-    # --------------------------------------------------------------------- #
 
     def predict_proba_one(self, x):
         """
@@ -141,10 +129,6 @@ class RARFClassifier:
     def predict_proba_all(self, x):
         """Probabilities from all regional models: {region: {cls: p}}."""
         return {r: self.predict_proba_one_model(x, r) for r in self.models}
-
-    # --------------------------------------------------------------------- #
-    # Learning
-    # --------------------------------------------------------------------- #
 
     def learn_one(self, x, y):
         # Predictions of ALL models — before training (test-then-train)
@@ -189,10 +173,7 @@ class RARFClassifier:
         self.n_seen += 1
         return self
 
-    # --------------------------------------------------------------------- #
-    # Diagnostics
-    # --------------------------------------------------------------------- #
-
+    # diagnostics
     def get_accuracies(self):
         """Returns a dict with overall and per-region accuracy (as floats)."""
         return {
