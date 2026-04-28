@@ -131,19 +131,6 @@ class RARFClassifier:
         return {r: self.predict_proba_one_model(x, r) for r in self.models}
 
     def learn_one(self, x, y):
-        # Predictions of ALL models — before training (test-then-train)
-        per_region_preds = self.predict_all(x)
-
-        # "Overall" prediction — consistent with weighted_prediction mode
-        overall_pred = self.predict_one(x)
-
-
-        # Update metrics for each model and the overall metric
-        for r, y_pred in per_region_preds.items():
-            self.region_accuracy[r].update(y, y_pred)
-        self.overall_accuracy.update(y, overall_pred)
-
-        # Regional learning — only models meeting both conditions
         weights = self._weights(x)
         dists = self._distances(x)
 
@@ -151,7 +138,6 @@ class RARFClassifier:
             d = dists[r]
             w = weights[r]
 
-            # If any constraint is exceeded -> no learning
             if self.max_learn_distance is not None and d > self.max_learn_distance:
                 continue
             if self.min_learn_weight is not None and w < self.min_learn_weight:
@@ -159,7 +145,6 @@ class RARFClassifier:
             if w <= 0:
                 continue
 
-            # Change the lambda_value of each ARF itself
             lambda_r = self.lambda_value * w
             original_lambda = model.lambda_value
             model.lambda_value = lambda_r
