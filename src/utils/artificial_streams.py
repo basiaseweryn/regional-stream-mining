@@ -10,7 +10,7 @@ class SpatialSEAStream:
         regions,
         thresholds,
         n_features=3,
-        n_significant=3,
+        n_significant=None,
         drift_points=None,
         drift_thresholds=None,
         seed=None
@@ -26,7 +26,9 @@ class SpatialSEAStream:
         self.regions = regions
         self.thresholds = thresholds
         self.n_features = n_features
-        self.n_significant = n_significant
+        self.n_significant = n_significant if ((n_significant is not None) 
+                                            and (n_significant <= n_features)
+                                            and (n_features >= 0)) else n_features
         self.drift_points = drift_points or []
         self.drift_thresholds = drift_thresholds or []
         self.rng = np.random.default_rng(seed)
