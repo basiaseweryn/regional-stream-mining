@@ -35,6 +35,7 @@ class RARFClassifier:
         min_learn_weight: Union[float, None] = None,    # below -> no learning
         weighted_prediction: bool = False,        # False: nearest model; True: weighted sum of all models
         seed=None,
+        coordinates_as_features: bool = False,
         **arf_kwargs,
     ):
         if not regions:
@@ -46,7 +47,8 @@ class RARFClassifier:
         self.max_learn_distance = max_learn_distance
         self.min_learn_weight = min_learn_weight
         self.weighted_prediction = weighted_prediction
-        self.seed = seed
+        self.seed = seed,
+        self.coordinates_as_features = coordinates_as_features,
         self.arf_kwargs = arf_kwargs
 
         self.models = {
@@ -82,10 +84,17 @@ class RARFClassifier:
     def _nearest_region(self, x):
         dists = self._distances(x)
         return min(dists, key=dists.get)
+    
+    def _filter_x(self, x):
+        """Removes lat/lon from features if coordinates_as_features is False."""
+        if self.coordinates_as_features:
+            return x
+        return {k: v for k, v in x.items() if k not in ("lat", "lon")}
 
     def predict_proba_one_model(self, x, region):
         """Probability from a specific regional model."""
-        return self.models[region].predict_proba_one(x)
+        x_filtered = self._filter_x(x)
+        return self.models[region].predict_proba_one(x_filtered)
 
     def predict_one_model(self, x, region):
         """Prediction from a specific regional model."""
@@ -111,9 +120,10 @@ class RARFClassifier:
             weights = {r: 1.0 for r in self.regions}
 
         combined: dict = {}
+        x_filtered = self._filter_x(x)
         for r, model in self.models.items():
             w = weights[r] / sum_w
-            proba = model.predict_proba_one(x)
+            proba = model.predict_proba_one(x_filtered)
             for cls, p in proba.items():
                 combined[cls] = combined.get(cls, 0.0) + w * p
         return combined
@@ -135,6 +145,8 @@ class RARFClassifier:
         weights = self._weights(x)
         dists = self._distances(x)
 
+        x_filtered = self._filter_x(x)
+
         for r, model in self.models.items():
             d = dists[r]
             w = weights[r]
@@ -150,7 +162,7 @@ class RARFClassifier:
             original_lambda = model.lambda_value
             model.lambda_value = lambda_r
             try:
-                model.learn_one(x, y)
+                model.learn_one(x_filtered, y)
             finally:
                 model.lambda_value = original_lambda
 
