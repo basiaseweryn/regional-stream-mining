@@ -1,5 +1,6 @@
 import math
 from river import forest, metrics
+from typing import Union
 
 
 class RARFClassifier:
@@ -30,8 +31,8 @@ class RARFClassifier:
         regions: dict,                          # {"Warsaw": (lat, lon), ...}
         weight_fn=None,                         # f(distance) -> weight in [0, 1]
         lambda_value: int = 6,
-        max_learn_distance: float | None = None,  # above -> no learning
-        min_learn_weight: float | None = None,    # below -> no learning
+        max_learn_distance: Union[float, None] = None,  # above -> no learning
+        min_learn_weight: Union[float, None] = None,    # below -> no learning
         weighted_prediction: bool = False,        # False: nearest model; True: weighted sum of all models
         seed=None,
         **arf_kwargs,
