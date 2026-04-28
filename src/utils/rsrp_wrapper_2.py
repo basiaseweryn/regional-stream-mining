@@ -31,7 +31,7 @@ class RSRPClassifier:
         lam: float = 6.0,
         max_learn_distance: Union[float, None] = None,  # above -> no learning
         min_learn_weight: Union[float, None] = None,    # below -> no learning
-        weighted_prediction: bool = False,           # False: nearest model; True: weighted sum of all models
+        weighted_prediction: bool = True,           # False: nearest model; True: weighted sum of all models
         seed=None,
         coordinates_as_features: bool = False,
         **srp_kwargs,
