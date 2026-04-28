@@ -47,8 +47,8 @@ class RARFClassifier:
         self.max_learn_distance = max_learn_distance
         self.min_learn_weight = min_learn_weight
         self.weighted_prediction = weighted_prediction
-        self.seed = seed,
-        self.coordinates_as_features = coordinates_as_features,
+        self.seed = seed
+        self.coordinates_as_features = coordinates_as_features
         self.arf_kwargs = arf_kwargs
 
         self.models = {
@@ -59,10 +59,6 @@ class RARFClassifier:
             )
             for r in regions
         }
-
-        # Metrics: one per region + one overall (nearest/weighted model prediction)
-        self.region_accuracy = {r: metrics.Accuracy() for r in regions}
-        self.overall_accuracy = metrics.Accuracy()
 
         # Counters
         self.n_seen = 0
@@ -172,20 +168,9 @@ class RARFClassifier:
         return self
 
     # diagnostics
-    def get_accuracies(self):
-        """Returns a dict with overall and per-region accuracy (as floats)."""
-        return {
-            "overall": self.overall_accuracy.get(),
-            "regions": {r: self.region_accuracy[r].get() for r in self.regions},
-        }
-
+    
     def __repr__(self):
-        accs = self.get_accuracies()
-        lines = [f"RARFClassifier (n_seen={self.n_seen}, weighted_prediction={self.weighted_prediction})"]
-        lines.append(f"  overall accuracy: {accs['overall']:.4f}")
-        for r in self.regions:
-            lines.append(
-                f"  {r}: acc={accs['regions'][r]:.4f}  "
-                f"n_learned={self.region_n_learned[r]}"
-            )
-        return "\n".join(lines)
+            lines = [f"RARFClassifier (n_seen={self.n_seen}, weighted_prediction={self.weighted_prediction})"]
+            for r in self.regions:
+                lines.append(f"  {r}: n_learned={self.region_n_learned[r]}")
+            return "\n".join(lines)
