@@ -1,11 +1,16 @@
 import numpy as np
 import random
 
+import numpy as np
+import random
+
 class SpatialSEAStream:
     def __init__(
         self,
         regions,
         thresholds,
+        n_features=3,
+        n_significant=3,
         drift_points=None,
         drift_thresholds=None,
         seed=None
@@ -15,9 +20,13 @@ class SpatialSEAStream:
         thresholds: dict {region_name: theta}
         drift_points: list of moments (point number) where drift is supposed to occur
         drift_thresholds: list of dicts (same structure as thresholds) with new thresholds for each region
+        n_features: total number of features (excluding lat/lon)
+        n_significant: how many of the features are relevant for the label generation (must be <= n_features)
         """
         self.regions = regions
         self.thresholds = thresholds
+        self.n_features = n_features
+        self.n_significant = n_significant
         self.drift_points = drift_points or []
         self.drift_thresholds = drift_thresholds or []
         self.rng = np.random.default_rng(seed)
@@ -42,18 +51,27 @@ class SpatialSEAStream:
     def next_instance(self):
         self._update_drift()
         #sampling the features of the new point
-        x1, x2, lat, lon = self.rng.uniform(0, 1, 4)
+        # generate n_features + 2 (for lat and lon)
+        all_vals = self.rng.uniform(0, 1, self.n_features + 2)
+        features = all_vals[:self.n_features]
+        lat, lon = all_vals[self.n_features:]
+
         #generating the label for the new point
         r = self.get_closest_region(lat, lon)
         theta = self.thresholds[r]
-        y = 1 if (x1 + x2 > theta) else 0
+        
+        # calculate sum using only the defined number of significant features
+        relevant_sum = sum(features[:self.n_significant])
+        y = 1 if (relevant_sum > theta) else 0
+        
+        # Build the feature dictionary dynamically
+        x_dict = {f"x{i}": float(val) for i, val in enumerate(features)}
+        x_dict["lat"] = float(lat)
+        x_dict["lon"] = float(lon)
+        
         self.t += 1
-        return {
-            "x1": x1,
-            "x2": x2,
-            "lat": lat,
-            "lon": lon
-        }, y
+        return x_dict, y
+
     def stream(self, n_samples=None):
         i = 0
         while n_samples is None or i < n_samples:
