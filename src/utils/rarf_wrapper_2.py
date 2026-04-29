@@ -14,16 +14,14 @@ class RARFClassifier:
     Main prediction (predict_one / predict_proba_one) comes from the nearest 
     regional model (weighted_prediction=False) or is a weighted combination 
     of all regional models (weighted_prediction=True).
-
-    Predictions and updates of external metrics (region_accuracy, overall_accuracy)
-    are performed for ALL models and EVERY observation (test-then-train).
-
-    Regional model training is skipped if at least one of the following conditions is met:
+       
+    Regional model training is omitted for observations that met at least one of the
+    conditions defined below:
         - d > max_learn_distance  (too far from the region center)
         - w < min_learn_weight    (weight too low after weight_fn calculation)
-    This prevents internal ARF metrics (_metrics) from being "poisoned" by 
-    distant observations — the regional model doesn't "fail the exam" for a point 
-    it shouldn't be evaluated on.
+    This filtering mechanism ensures that spatially distant data points do not influence 
+    the training of the regional ensemble, thereby explicitly accounting for spatial 
+    non-stationarity in the data stream.
     """
 
     def __init__(
@@ -168,7 +166,7 @@ class RARFClassifier:
         return self
 
     # diagnostics
-    
+
     def __repr__(self):
             lines = [f"RARFClassifier (n_seen={self.n_seen}, weighted_prediction={self.weighted_prediction})"]
             for r in self.regions:
