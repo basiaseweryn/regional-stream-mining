@@ -1,10 +1,16 @@
 import numpy as np
 import random
-
-import numpy as np
-import random
+import math
 
 class SpatialSEAStream:
+    """
+    regions: dict {region_name: (lat, lon)}
+    thresholds: dict {region_name: theta}
+    drift_points: list of moments (point number) where drift is supposed to occur
+    drift_thresholds: list of dicts (same structure as thresholds) with new thresholds for each region
+    n_features: total number of features (excluding lat/lon)
+    n_significant: how many of the features are relevant for the label generation (must be <= n_features)
+    """
     def __init__(
         self,
         regions,
@@ -15,14 +21,6 @@ class SpatialSEAStream:
         drift_thresholds=None,
         seed=None
     ):
-        """
-        regions: dict {region_name: (lat, lon)}
-        thresholds: dict {region_name: theta}
-        drift_points: list of moments (point number) where drift is supposed to occur
-        drift_thresholds: list of dicts (same structure as thresholds) with new thresholds for each region
-        n_features: total number of features (excluding lat/lon)
-        n_significant: how many of the features are relevant for the label generation (must be <= n_features)
-        """
         self.regions = regions
         self.thresholds = thresholds
         self.n_features = n_features
@@ -79,52 +77,201 @@ class SpatialSEAStream:
         while n_samples is None or i < n_samples:
             yield self.next_instance()
             i += 1
-            
+
+
+import math
+import numpy as np
+
 
 class MovingRBFStream:
+    """
+    n_centers: total number of hidden cluster centers
+    n_classes: number of unique target labels
+    std: radius of the blurring of the clusters (Gaussian standard deviation)
+    drift_std: speed of the spatial drift applied to centers per step
+    n_noise_features: number of additional pure noise features to generate
+
+    This stream randomly selects a moving cluster center to act as a parent.
+    It then samples coordinates around that center using a normal distribution.
+    The final label is directly determined by the class assigned to that center.
+    """
 
     def __init__(
         self,
         n_centers=5,
-        std=0.5,
-        drift_std=0.01,
-        seed=None
+        n_classes=2,
+        std=0.1,  # radius of the blurring of the clusters
+        drift_std=0.01,  # "speed" of the spatial drift
+        n_noise_features=0,  # number of additional pure noise features
+        seed=None,
     ):
         self.n_centers = n_centers
+        self.n_classes = n_classes
         self.std = std
         self.drift_std = drift_std
-
+        self.n_noise_features = n_noise_features
         self.rng = np.random.default_rng(seed)
 
+        # randomly sample the starting positions of the centers
         self.centers = self.rng.uniform(0, 1, (n_centers, 2))
+
+        # each center is assigned a class
+        self.center_classes = self.rng.integers(0, n_classes, n_centers)
         self.t = 0
 
     def _update_centers(self):
-        drift = self.rng.normal(
-            0, self.drift_std,
-            size=self.centers.shape
-        )
+        # spatial drift
+        drift = self.rng.normal(0, self.drift_std, size=self.centers.shape)
         self.centers += drift
 
-    def _closest_center(self, lat, lon):
-        point = np.array([lat, lon])
-
-        distances = np.linalg.norm(self.centers - point, axis=1)
-        return int(np.argmin(distances))
+        # centers don't escape the map
+        self.centers = np.clip(self.centers, 0, 1)
 
     def next_instance(self):
         self._update_centers()
-        x1, x2, lat, lon = self.rng.uniform(0, 1, 4)
 
-        #label = najbliższy klaster
-        y = self._closest_center(lat, lon)
-        self.t += 1
-        return {
+        # randomly sample a center that will "generate" a new point
+        idx = self.rng.integers(0, self.n_centers)
+        chosen_center = self.centers[idx]
+
+        # generate lat/lon from a normal distribution around the chosen center
+        lat, lon = self.rng.normal(loc=chosen_center, scale=self.std)
+
+        # generate useless features as noise (to make it harder for the model)
+        x1, x2 = self.rng.uniform(0, 1, 2)
+
+        # the label is the class assigned to the chosen center
+        y = int(self.center_classes[idx])
+
+        # initialize the output dictionary with core features
+        features = {
             "x1": float(x1),
             "x2": float(x2),
             "lat": float(lat),
-            "lon": float(lon)
-        }, y
+            "lon": float(lon),
+        }
+
+        # generate additional pure noise features dynamically if requested
+        for i in range(3, 3 + self.n_noise_features):
+            features[f"x{i}"] = float(self.rng.uniform(0, 1))
+
+        self.t += 1
+        return features, y
+
+    def stream(self, n_samples=None):
+        i = 0
+        while n_samples is None or i < n_samples:
+            yield self.next_instance()
+            i += 1
+
+
+class AdvancedMovingRBFStream:
+    """
+    n_centers: total number of hidden cluster centers
+    n_classes: number of unique target labels
+    std: radius of the blurring of the clusters (Gaussian standard deviation)
+    drift_std: speed of the spatial drift applied to centers per step
+    n_features: total number of non-spatial features (automatically adjusted to a multiple of 3)
+
+    This stream generates a complex high-dimensional feature space split equally into:
+    1/3 Pure random noise features
+    1/3 Spatial noise masking features (each using a different spatial transformation)
+    1/3 Temporal noise drift features (each converging to the label at a different speed)
+    """
+
+    def __init__(
+        self,
+        n_centers=5,
+        n_classes=2,
+        std=0.1,  # radius of the blurring of the clusters
+        drift_std=0.01,  # "speed" of the spatial drift
+        n_features=30,  # total non-spatial features (will round to multiple of 3)
+        seed=None,
+    ):
+        self.n_centers = n_centers
+        self.n_classes = n_classes
+        self.std = std
+        self.drift_std = drift_std
+
+        # ensure n_features is a multiple of 3 and at least 3
+        self.chunk_size = max(1, n_features // 3)
+        self.n_features = self.chunk_size * 3
+
+        self.rng = np.random.default_rng(seed)
+
+        # randomly sample the starting positions of the centers
+        self.centers = self.rng.uniform(0, 1, (n_centers, 2))
+
+        # each center is assigned a class
+        self.center_classes = self.rng.integers(0, n_classes, n_centers)
+        self.t = 0
+
+    def _update_centers(self):
+        # spatial drift
+        drift = self.rng.normal(0, self.drift_std, size=self.centers.shape)
+        self.centers += drift
+
+        # centers don't escape the map
+        self.centers = np.clip(self.centers, 0, 1)
+
+    def next_instance(self):
+        self._update_centers()
+
+        # randomly sample a center that will "generate" a new point
+        idx = self.rng.integers(0, self.n_centers)
+        chosen_center = self.centers[idx]
+
+        # generate lat/lon from a normal distribution around the chosen center
+        lat, lon = self.rng.normal(loc=chosen_center, scale=self.std)
+
+        # the label is the class assigned to the chosen center
+        y = int(self.center_classes[idx])
+
+        features = {}
+        current_idx = 1
+
+        # group 1: uniform random noise (1/3 of features)
+        for _ in range(self.chunk_size):
+            features[f"x{current_idx}"] = float(self.rng.uniform(0, 1))
+            current_idx += 1
+
+        # group 2: spatial noise masking (1/3 of features - each different)
+        for i in range(self.chunk_size):
+            base_noise = self.rng.uniform(0, 1)
+
+            # apply a unique mathematical transformation based on the feature loop index
+            if i % 4 == 0:
+                spatial_modifier = lat  # linear latitude dependency
+            elif i % 4 == 1:
+                spatial_modifier = lon  # linear longitude dependency
+            elif i % 4 == 2:
+                spatial_modifier = math.sin(lat * math.pi)  # non-linear wave
+            else:
+                spatial_modifier = (lat**2 + lon**2) / 2.0  # radial distance
+
+            features[f"x{current_idx}"] = float(base_noise * spatial_modifier)
+            current_idx += 1
+
+        # GROUP 3: Temporal Noise Drift (1/3 of features - each different speed)
+        for i in range(self.chunk_size):
+            pure_noise = self.rng.uniform(0, 1)
+
+            # each feature has a different time constant (denominator)
+            # features shift to the true label at different moments in the stream
+            time_constant = 2000.0 + (i * 2000.0)  # e.g., 2000, 4000, 6000...
+            alpha = 1.0 - math.exp(-self.t / time_constant)
+
+            features[f"x{current_idx}"] = float(
+                ((1.0 - alpha) * pure_noise) + (alpha * y)
+            )
+            current_idx += 1
+
+        # append the actual spatial features to the dictionary
+        features["lat"] = float(lat)
+        features["lon"] = float(lon)
+
+        self.t += 1
+        return features, y
 
     def stream(self, n_samples=None):
         i = 0
