@@ -1,0 +1,95 @@
+{
+  "experiment_name": "taxi_experiment_2",
+  "dataset": "nyc_taxi",
+  "regions": {
+    "lower_manhattan": [
+      40.721618,
+      -73.996096
+    ],
+    "midtown_manhattan": [
+      40.751035,
+      -73.985767
+    ],
+    "upper_manhattan": [
+      40.854667,
+      -73.932906
+    ],
+    "central_park": [
+      40.780328,
+      -73.967899
+    ],
+    "harlem": [
+      40.813824,
+      -73.945552
+    ]
+  },
+  "n_instances": 10000,
+  "rolling_window": 500,
+  "final_rolling_accuracy": {
+    "rarf": 0.94,
+    "rarf_lower_manhattan": 0.832,
+    "rarf_midtown_manhattan": 0.832,
+    "rarf_upper_manhattan": 0.194,
+    "rarf_central_park": 0.832,
+    "rarf_harlem": 0.944,
+    "rsrp": 0.946,
+    "rsrp_lower_manhattan": 0.832,
+    "rsrp_midtown_manhattan": 0.832,
+    "rsrp_upper_manhattan": 0.168,
+    "rsrp_central_park": 0.83,
+    "rsrp_harlem": 0.944
+  },
+  "final_cumulative_accuracy": {
+    "rarf": 0.798,
+    "rarf_lower_manhattan": 0.6923,
+    "rarf_midtown_manhattan": 0.7214,
+    "rarf_upper_manhattan": 0.5279,
+    "rarf_central_park": 0.73,
+    "rarf_harlem": 0.7681,
+    "rsrp": 0.7944,
+    "rsrp_lower_manhattan": 0.6883,
+    "rsrp_midtown_manhattan": 0.7294,
+    "rsrp_upper_manhattan": 0.4438,
+    "rsrp_central_park": 0.7417,
+    "rsrp_harlem": 0.7651
+  },
+  "region_n_learned": {
+    "rarf": {
+      "lower_manhattan": 5373,
+      "midtown_manhattan": 6420,
+      "upper_manhattan": 1196,
+      "central_park": 5220,
+      "harlem": 2833
+    },
+    "rsrp": {
+      "lower_manhattan": 5373,
+      "midtown_manhattan": 6420,
+      "upper_manhattan": 1196,
+      "central_park": 5220,
+      "harlem": 2833
+    }
+  },
+  "config": {
+    "dataset": "nyc_taxi",
+    "rolling_window": 500,
+    "rarf": {
+      "coordinates_as_features": true,
+      "lambda_value": 6,
+      "weighted_prediction": true,
+      "min_learn_weight": 0.1,
+      "weight_fn": "<function <lambda> at 0x1587ccb40>",
+      "n_models": 10,
+      "seed": 420
+    },
+    "rsrp": {
+      "coordinates_as_features": true,
+      "lam": 6.0,
+      "weighted_prediction": true,
+      "min_learn_weight": 0.1,
+      "weight_fn": "<function <lambda> at 0x1587cd850>",
+      "n_models": 10,
+      "seed": 420
+    }
+  },
+  "saved_at_utc": "20260606T112617Z"
+}
