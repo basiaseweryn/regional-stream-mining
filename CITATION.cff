@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use these methods, please cite it as below."
+title: "Regional stream mining - Regional Adaptive Random Forest (RARF) and Regional Streaming Random Patches (RSRP)"
+abstract: "In this project a modification of Random Forest suitable for working on data streams and taking the local coordinates of data points into account is implemented and tested. The Regional Adaptive Random Forest (RARF) algorithm is proposed, which combines the features of Adaptive Random Forest (ARF) and Spatiotemporal Random Forest (STRF). Additionally Regional Streaming Random Patches (RSRP) model is proposed, following the same logic, based on Streaming Random Patches (SRP) algorithm."
+authors:
+  - family-names: "Seweryn"
+    given-names: "Barbara"
+  - family-names: "Wietecki"
+    given-names: "Michał"
+version: 1.0.0
+date-released: 2026-06-08
+license: BSD-3-Clause
+repository-code: "https://github.com/basiaseweryn/regional-stream-mining"
+keywords:
+  - "regional stream mining"
+  - "spatially-aware sampling"
